@@ -1,0 +1,23 @@
+"""Demo: rename counts and cache-aside behaviour, with real numbers."""
+from normalization_caching_lab.core import CacheAside, CopiedNameStore, LikeCounts, NormalizedStore
+
+copied = CopiedNameStore(); copied.add_posts("Asha Rao", 10_000)
+print("copied-name rename rows touched:", copied.rename_author("Asha Rao", "Asha Rao-Menon"))
+halfway = CopiedNameStore(); halfway.add_posts("Asha Rao", 10_000)
+halfway.rename_author("Asha Rao", "Asha Rao-Menon", limit=4_000)
+print("halfway rename leaves names:", sorted(halfway.distinct_names()))
+normalized = NormalizedStore(); normalized.add_author(7, "Asha Rao"); normalized.add_posts(7, 10_000)
+print("normalized rename rows touched:", normalized.rename_author(7, "Asha Rao-Menon"))
+print("post 9999 now shows:", normalized.author_name_for_post(9999))
+likes = LikeCounts()
+for _ in range(5): likes.like(42)
+likes.like(42, update_counter=False)
+print("like count scan vs counter:", likes.count_by_scan(42), likes.count_by_counter(42))
+print("counter after rebuild:", likes.rebuild_counter(42))
+cache = CacheAside({"product:1": "Rice 5kg"}, ttl_seconds=60)
+print("first read:", cache.get("product:1"), "| misses:", cache.misses, "hits:", cache.hits)
+print("second read:", cache.get("product:1"), "| misses:", cache.misses, "hits:", cache.hits, "db_reads:", cache.db_reads)
+cache.update("product:1", "Rice 10kg")
+print("after edit + delete-key read:", cache.get("product:1"))
+cache.crash()
+print("after cache crash read:", cache.get("product:1"), "| db_reads:", cache.db_reads)
